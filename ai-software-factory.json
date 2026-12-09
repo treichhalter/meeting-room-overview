@@ -1,0 +1,62 @@
+{
+  "name": "meetingroom-overview-ai-software-factory",
+  "version": 1,
+  "allowedRootEntries": [
+    ".git",
+    ".gitignore",
+    ".github",
+    "AGENTS.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "README.md",
+    "assets",
+    "dist",
+    "ai-software-factory.json",
+    "index.html",
+    "calendars.example.json",
+    "node_modules",
+    "package-lock.json",
+    "package.json",
+    "release",
+    "scripts",
+    "src",
+    "tsconfig.main.json",
+    "tsconfig.renderer.json",
+    "vite.config.ts"
+  ],
+  "requiredFiles": [
+    "AGENTS.md",
+    ".gitignore",
+    ".github/release.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    "ai-software-factory.json",
+    "package.json",
+    "package-lock.json",
+    "calendars.example.json",
+    "src/main/main.ts",
+    "src/renderer/app.ts",
+    "scripts/ai-software-factory-check.mjs"
+  ],
+  "constraints": {
+    "runtime": "Electron + TypeScript + Vite + ical.js",
+    "allowNewRuntimeDependencies": false,
+    "portable": true,
+    "defaultWorkDayStart": "07:00",
+    "defaultWorkDayEnd": "17:00",
+    "defaultFreeSlotMinutes": 15,
+    "defaultSyncIntervalMinutes": 5
+  },
+  "checks": [
+    "typecheck",
+    "build"
+  ],
+  "forbiddenRootFiles": [
+    ".env",
+    ".env.local",
+    "credentials.json",
+    "secrets.json",
+    "private.key",
+    "certificate.p12"
+  ]
+}

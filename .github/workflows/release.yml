@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+            artifact-path: release/*.exe
+          - name: Linux
+            os: ubuntu-latest
+            script: dist:linux
+            artifact-path: release/*.AppImage
+          - name: macOS
+            os: macos-latest
+            script: dist:mac
+            artifact-path: release/*.zip
+
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set package version from release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          current_version="$(node -p "require('./package.json').version")"
+          if [ "$current_version" != "$version" ]; then
+            npm version "$version" --no-git-tag-version
+          else
+            echo "Package version is already $version"
+          fi
+          echo "Building Meeting Room Overview $version"
+
+      - name: Run project checks
+        run: npm run factory:check
+
+      - name: Build release package
+        run: npm run ${{ matrix.script }}
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.name }}
+          path: ${{ matrix.artifact-path }}
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          assets=()
+          while IFS= read -r -d '' file; do
+            assets+=("$file")
+          done < <(find release-assets -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.zip' \) -print0)
+
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No release assets found"
+            exit 1
+          fi
+
+          gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
+            --repo "${GH_REPO}" \
+            --verify-tag \
+            --generate-notes \
+            --title "Meeting Room Overview ${GITHUB_REF_NAME}"
