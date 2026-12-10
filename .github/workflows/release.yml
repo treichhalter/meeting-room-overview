@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build and verify (for example 0.1.1)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -48,12 +54,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Set package version from release tag
+      - name: Set package version
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          version="${RELEASE_TAG#v}"
+          version="${RELEASE_VERSION#v}"
           current_version="$(node -p "require('./package.json').version")"
           if [ "$current_version" != "$version" ]; then
             npm version "$version" --no-git-tag-version
@@ -113,17 +119,17 @@ jobs:
           compression-level: 0
 
   release:
-    name: Publish GitHub release
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Verify release assets' || 'Publish GitHub release' }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - name: Checkout release tag
+      - name: Checkout release source
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Download release artifacts
@@ -133,24 +139,29 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Publish release with generated notes
+      - name: Verify release packages and publish on tag push
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
-          assets=()
-          while IFS= read -r -d '' file; do
-            assets+=("$file")
-          done < <(find release-assets -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.zip' \) -print0)
+          assets=(
+            release-assets/meetingroom-overview.exe
+            release-assets/meetingroom-overview.AppImage
+            release-assets/meetingroom-overview-mac-universal.zip
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "Missing or empty release asset: $asset"
+              exit 1
+            fi
+          done
+          ls -lh "${assets[@]}"
 
-          if [ "${#assets[@]}" -eq 0 ]; then
-            echo "No release assets found"
-            exit 1
+          if [[ "$GITHUB_EVENT_NAME" == 'push' && "$GITHUB_REF_TYPE" == 'tag' ]]; then
+            gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
+              --repo "${GH_REPO}" \
+              --verify-tag \
+              --generate-notes \
+              --title "Meeting Room Overview ${GITHUB_REF_NAME}"
           fi
-
-          gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
-            --repo "${GH_REPO}" \
-            --verify-tag \
-            --generate-notes \
-            --title "Meeting Room Overview ${GITHUB_REF_NAME}"

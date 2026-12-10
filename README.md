@@ -58,6 +58,8 @@ Pull Requests und Änderungen auf `main` werden über GitHub Actions geprüft. E
 
 Die Release-Pipeline übernimmt die Version aus dem Tag, prüft das Projekt und erstellt portable Ausgaben für Windows, Linux und macOS. Anschliessend werden die Artefakte an eine GitHub Release angehängt und die Release Notes automatisch aus den Änderungen und Pull Requests generiert.
 
+Unter **Actions → Release → Run workflow** lässt sich dieselbe Pipeline mit einer Versionsnummer testen. Sie prüft alle drei Pakete und stellt sie als Workflow-Artefakte bereit. Ein Tag-Push löst die Veröffentlichung aus.
+
 ### macOS-Signatur und Notarisierung
 
 Für einen regulären Start nach dem Download verwendet der GitHub-Workflow die folgenden Actions-Secrets.
