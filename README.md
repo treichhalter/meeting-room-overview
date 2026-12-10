@@ -11,7 +11,7 @@ Portable Kalenderübersicht für veröffentlichte Outlook-/iCalendar-Kalender.
 - Electron Tray mit Hintergrundbetrieb
 - electron-builder für portable Windows-, Linux- und macOS-Ausgaben
 
-Die Anwendung benötigt keine Installation. Für Windows wird eine portable EXE erstellt. Linux und macOS werden über die vorhandenen Build-Skripte als AppImage beziehungsweise ZIP vorbereitet; die jeweiligen Artefakte müssen auf dem Zielsystem beziehungsweise in einer passenden Build-Umgebung erzeugt werden.
+Die Anwendung benötigt keine Installation. Für Windows gibt es eine portable EXE, für Linux ein AppImage und für macOS ein ZIP mit einer direkt startbaren `.app` für Apple Silicon und Intel.
 
 ## Funktionen
 
@@ -44,19 +44,29 @@ Die AI Software Factory in `ai-software-factory.json` und `scripts/ai-software-f
 ## Portable Builds
 
     npm.cmd run dist:win
-    npm.cmd run dist:linux
-    npm.cmd run dist:mac
+    npm run dist:linux
+    npm run dist:mac
 
-Die Windows-Ausgabe liegt danach unter release/meetingroom-overview.exe.
+Die Windows-Ausgabe liegt unter `release/meetingroom-overview.exe`. Auf macOS erzeugt `npm run dist:mac` das Archiv `release/meetingroom-overview-mac-universal.zip`. ZIP entpacken und `Meeting Room Overview.app` öffnen.
 
 ## GitHub-Releases
 
 Pull Requests und Änderungen auf `main` werden über GitHub Actions geprüft. Ein Release wird mit einem SemVer-Tag ausgelöst, beispielsweise:
 
-    git tag v0.1.0
-    git push origin v0.1.0
+    git tag v0.1.1
+    git push origin v0.1.1
 
 Die Release-Pipeline übernimmt die Version aus dem Tag, prüft das Projekt und erstellt portable Ausgaben für Windows, Linux und macOS. Anschliessend werden die Artefakte an eine GitHub Release angehängt und die Release Notes automatisch aus den Änderungen und Pull Requests generiert.
+
+### macOS-Signatur und Notarisierung
+
+Für einen regulären Start nach dem Download verwendet der GitHub-Workflow die folgenden Actions-Secrets.
+
+- `MAC_CSC_LINK` enthält das Base64-kodierte Developer-ID-Application-Zertifikat mit privatem Schlüssel als `.p12`.
+- `MAC_CSC_KEY_PASSWORD` enthält das Passwort der `.p12`-Datei.
+- `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` und `APPLE_TEAM_ID` ermöglichen die Notarisierung bei Apple.
+
+Ohne `MAC_CSC_LINK` erhält die App eine Ad-hoc-Signatur. Für vertrauenswürdige Downloads kann macOS nach dem ersten Öffnungsversuch unter **Systemeinstellungen → Datenschutz & Sicherheit** die Option **Dennoch öffnen** anbieten. [Apple-Support](https://support.apple.com/de-de/102445)
 
 ## Kalenderquellen
 

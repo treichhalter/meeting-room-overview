@@ -17,7 +17,8 @@
     "factory:check": "node scripts/ai-software-factory-check.mjs",
     "dist:win": "npm run build && electron-builder --win portable --publish never",
     "dist:linux": "npm run build && electron-builder --linux AppImage --publish never",
-    "dist:mac": "npm run build && electron-builder --mac zip --publish never"
+    "dist:mac": "npm run build && electron-builder --mac --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false",
+    "dist:mac:signed": "npm run build && electron-builder --mac --publish never -c.forceCodeSigning=true -c.mac.notarize=true"
   },
   "dependencies": {
     "ical.js": "^2.2.1"
@@ -61,7 +62,13 @@
       "category": "Office"
     },
     "mac": {
-      "target": ["zip"],
+      "artifactName": "meetingroom-overview-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "zip",
+          "arch": ["universal"]
+        }
+      ],
       "category": "public.app-category.business"
     }
   }

@@ -30,8 +30,7 @@ jobs:
             artifact-path: release/*.AppImage
           - name: macOS
             os: macos-latest
-            script: dist:mac
-            artifact-path: release/*.zip
+            artifact-path: release/meetingroom-overview-mac-universal.zip
 
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -67,7 +66,43 @@ jobs:
         run: npm run factory:check
 
       - name: Build release package
+        if: runner.os != 'macOS'
         run: npm run ${{ matrix.script }}
+
+      - name: Build portable macOS ZIP
+        if: runner.os == 'macOS'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -n "$CSC_LINK" ]]; then
+            : "${CSC_KEY_PASSWORD:?Missing MAC_CSC_KEY_PASSWORD}"
+            : "${APPLE_ID:?Missing APPLE_ID}"
+            : "${APPLE_APP_SPECIFIC_PASSWORD:?Missing APPLE_APP_SPECIFIC_PASSWORD}"
+            : "${APPLE_TEAM_ID:?Missing APPLE_TEAM_ID}"
+            CSC_IDENTITY_AUTO_DISCOVERY=true npm run dist:mac:signed
+          else
+            echo '::notice::MAC_CSC_LINK is unset. The macOS app will be ad-hoc signed without Apple notarization.'
+            npm run dist:mac
+          fi
+
+      - name: Verify extracted macOS app
+        if: runner.os == 'macOS'
+        env:
+          MAC_NOTARIZED_BUILD: ${{ secrets.MAC_CSC_LINK != '' }}
+        run: |
+          unpacked=$(mktemp -d "$RUNNER_TEMP/mac-release.XXXXXX")
+          trap 'rm -rf "$unpacked"' EXIT
+          ditto -x -k '${{ matrix.artifact-path }}' "$unpacked"
+          app="$unpacked/Meeting Room Overview.app"
+          lipo "$app/Contents/MacOS/Meeting Room Overview" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --all-architectures "$app"
+          if [[ "$MAC_NOTARIZED_BUILD" == 'true' ]]; then
+            xcrun stapler validate "$app"
+          fi
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v7
