@@ -72,18 +72,18 @@ jobs:
       - name: Build portable macOS ZIP
         if: runner.os == 'macOS'
         env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          if [[ -n "$CSC_LINK" ]]; then
+          if [[ -n "$MAC_CSC_LINK" ]]; then
             : "${CSC_KEY_PASSWORD:?Missing MAC_CSC_KEY_PASSWORD}"
             : "${APPLE_ID:?Missing APPLE_ID}"
             : "${APPLE_APP_SPECIFIC_PASSWORD:?Missing APPLE_APP_SPECIFIC_PASSWORD}"
             : "${APPLE_TEAM_ID:?Missing APPLE_TEAM_ID}"
-            CSC_IDENTITY_AUTO_DISCOVERY=true npm run dist:mac:signed
+            CSC_LINK="$MAC_CSC_LINK" CSC_IDENTITY_AUTO_DISCOVERY=true npm run dist:mac:signed
           else
             echo '::notice::MAC_CSC_LINK is unset. The macOS app will be ad-hoc signed without Apple notarization.'
             npm run dist:mac
